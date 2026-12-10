@@ -33,7 +33,7 @@ Re-rodar é seguro: cada passo é idempotente (checa se já tem antes de instala
 - **GUI apps** (casks): 1Password (+ CLI), Rio, Canário, Firefox, Chrome, VS Code, Discord, Slack, Telegram, WhatsApp, Signal, WiFiman, ChatGPT.
 - **Shell**: zsh com antidote + powerlevel10k, configs em `~/.config/shell/{common,darwin}.zsh`.
 - **Editor**: Neovim com [fguisso/lazyvim-config](https://github.com/fguisso/lazyvim-config) clonado em `~/.config/nvim` (via `.chezmoiexternal.toml`).
-- **Defaults do macOS** reaplicados a cada `chezmoi apply` (`run_after_macos_defaults.sh.tmpl`).
+- **Defaults do macOS** reaplicados a cada `chezmoi apply` (`.chezmoiscripts/run_after_macos_defaults.sh.tmpl`).
 
 #### Gerenciando novas adições
 
@@ -113,9 +113,11 @@ dotfiles/
 │       ├── linux.zsh                  - Linux (antidote, p10k paths)
 │       └── plugins.txt                - antidote plugin list
 ├── private_dot_ssh/allowed_signers    - SSH allowed signers pra gpg ssh
-├── run_after_macos_defaults.sh.tmpl        - reaplica defaults do macOS a cada apply
-├── run_once_install-linux-shell-deps.sh.tmpl - antidote + p10k + mise no Linux
-└── .chezmoiexternal.toml              - puxa fguisso/lazyvim-config em ~/.config/nvim
+├── .chezmoiscripts/
+│   ├── run_after_macos_defaults.sh.tmpl - reaplica defaults do macOS a cada apply
+│   ├── run_onchange_after_canario_defaults.sh.tmpl - configura o Canário
+│   └── run_once_install-linux-shell-deps.sh.tmpl - antidote + p10k + mise no Linux
+└── .chezmoiexternal.toml.tmpl         - puxa fguisso/lazyvim-config em ~/.config/nvim
 ```
 
 ### Como funciona
@@ -135,8 +137,8 @@ editar `dotfiles/` e aplicar, ou editar o arquivo real e `chezmoi re-add <path>`
 |---|---|
 | `dot_foo` | vira `~/.foo` |
 | `private_dot_ssh/` | vira `~/.ssh/` com permissão `0600` |
-| `run_once_*.sh` | executa uma única vez, na primeira aplicação |
-| `run_after_*.sh` | executa a **cada** `chezmoi apply`, no fim |
+| `.chezmoiscripts/run_once_*.sh` | executa uma única vez, na primeira aplicação |
+| `.chezmoiscripts/run_after_*.sh` | executa a **cada** `chezmoi apply`, no fim |
 | `.chezmoiignore` | fica no source mas nunca vai pro `$HOME` (é o caso do Brewfile) |
 | `.chezmoiremove` | apaga o caminho listado do `$HOME` |
 | `.chezmoiexternal.toml` | clona repos externos direto no destino |
@@ -168,9 +170,9 @@ sourceDir = "/Users/<voce>/bashingse"
 
 ### Avisos
 
-- **`run_after_macos_defaults.sh.tmpl` roda a cada `chezmoi apply`** e faz
-  `defaults delete com.apple.dock persistent-apps` - ou seja, **zera os apps fixados
-  no Dock** toda vez. Também reinicia Finder, Dock e SystemUIServer.
+- **`.chezmoiscripts/run_after_macos_defaults.sh.tmpl` roda a cada `chezmoi apply`** e faz
+  `defaults delete com.apple.dock persistent-apps`, zerando os apps fixados no Dock.
+  Também limpa os itens fixados e reinicia Finder, Dock e SystemUIServer.
 - **`commit.gpgsign = true` é incondicional.** Até o 1Password estar aberto e com o
   SSH agent ligado, **todo `git commit` falha**. No Debian LXC não há 1Password:
   a assinatura depende de entrar com agent forwarding (`ssh -A` / mosh), e por isso

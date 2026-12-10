@@ -23,9 +23,13 @@ with tempfile.TemporaryDirectory(prefix='bashingse-test-') as temporary:
     hooks = ['run_once_install-linux-shell-deps.sh.tmpl',
              'run_after_macos_defaults.sh.tmpl',
              'run_onchange_after_canario_defaults.sh.tmpl']
+    managed = subprocess.check_output(command + ['managed'], text=True)
+    assert '.chezmoiscripts/macos_defaults.sh' in managed
+    assert '.chezmoiscripts/canario_defaults.sh' in managed
+    assert '\nmacos_defaults.sh\n' not in managed
     for name in hooks + ['.chezmoiexternal.toml.tmpl', '.chezmoiremove.tmpl']:
         result = subprocess.check_output(command + ['execute-template', '--file',
-                                         str(root / 'dotfiles' / name)], text=True)
+                                         str(root / 'dotfiles' / ('.chezmoiscripts' if name in hooks else '') / name)], text=True)
         assert not result.strip(), f'Perfil minimo ativou {name}'
     subprocess.run(command + ['apply', '--force'], check=True, capture_output=True, text=True)
     subprocess.run(command + ['apply', '--force'], check=True, capture_output=True, text=True)
@@ -50,8 +54,12 @@ with tempfile.TemporaryDirectory(prefix='bashingse-test-') as temporary:
     }
     for name, expected in expectations.items():
         result = subprocess.check_output(command + ['execute-template', '--file',
-                                         str(root / 'dotfiles' / name)], text=True)
+                                         str(root / 'dotfiles' / ('.chezmoiscripts' if name in hooks else '') / name)], text=True)
         assert expected in result, f'Perfil completo perdeu {name}'
+    macos_script = subprocess.check_output(command + ['execute-template', '--file',
+                                    str(root / 'dotfiles/.chezmoiscripts/run_after_macos_defaults.sh.tmpl')], text=True)
+    assert 'defaults delete com.apple.dock persistent-apps' in macos_script
+    assert 'defaults delete com.apple.dock persistent-others' in macos_script
     # Falha de plataforma deve acontecer antes de sudo, downloads ou gravacoes.
     mockbin = base / 'bin'
     mockbin.mkdir()
